@@ -70,8 +70,15 @@ function loadImage(file) {
 }
 
 /**
- * Kompres banyak file sekaligus (paralel).
+ * Kompres satu per satu. Decode beberapa foto besar bersamaan mudah membuat
+ * memory browser penuh, terutama saat memilih banyak foto dari galeri.
  */
 export async function compressImages(files, options) {
-  return Promise.all(files.map((f) => compressImage(f, options)))
+  const compressed = []
+
+  for (const file of files) {
+    compressed.push(await compressImage(file, options))
+  }
+
+  return compressed
 }
