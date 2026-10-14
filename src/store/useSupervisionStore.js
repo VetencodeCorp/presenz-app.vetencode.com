@@ -5,6 +5,7 @@ export const useSupervisionStore = create((set, get) => ({
   periods: [],
   loading: false,
   submitting: false,
+  activatingSchedule: false,
   error: '',
 
   load: async () => {
@@ -39,5 +40,18 @@ export const useSupervisionStore = create((set, get) => ({
     }
   },
 
-  reset: () => set({ periods: [], loading: false, submitting: false, error: '' }),
+  activateTodaySchedule: async () => {
+    set({ activatingSchedule: true, error: '' })
+    try {
+      const response = await api.post('/pengawasan/aktifkan-jadwal-hari-ini')
+      set({ activatingSchedule: false })
+      return { success: true, message: response.data.message }
+    } catch (error) {
+      const message = error.response?.data?.message || 'Gagal membuat jadwal pengawasan hari ini.'
+      set({ activatingSchedule: false, error: message })
+      return { success: false, message }
+    }
+  },
+
+  reset: () => set({ periods: [], loading: false, submitting: false, activatingSchedule: false, error: '' }),
 }))

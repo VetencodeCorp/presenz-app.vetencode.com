@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, ChevronRight, Clock, Coffee, ListChecks, LogIn, LogOut } from 'lucide-react'
+import { Bell, CalendarDays, CalendarPlus, ChevronRight, Clock, Coffee, ListChecks, LogIn, LogOut } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Avatar from '../components/Avatar'
@@ -7,6 +7,8 @@ import { todayLabel } from '../lib/date'
 import { useAttendanceStore } from '../store/useAttendanceStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { useJadwalStore } from '../store/useJadwalStore'
+import { useSupervisionStore } from '../store/useSupervisionStore'
+import { useNetworkStore } from '../store/useNetworkStore'
 import { useReportStore } from '../store/useReportStore'
 
 function SummaryPill({ value, label, color, bg }) {
@@ -111,10 +113,19 @@ export default function HomeScreen() {
     return state.reports.some((r) => r.tanggal === today)
   })
   const loadReports = useReportStore((s) => s.loadReports)
-  const { jadwal, loadJadwal } = useJadwalStore()
+  const { jadwal, loadJadwal, loading: jadwalLoading } = useJadwalStore()
+  const activateTodaySchedule = useSupervisionStore((state) => state.activateTodaySchedule)
+  const activatingSchedule = useSupervisionStore((state) => state.activatingSchedule)
+  const showToast = useNetworkStore((state) => state.showToast)
   const durasiKerja = durasi(checkIn.time, checkOut.time)
   const todayJadwal = jadwal.hari.find((h) => h.is_today)
   const isSupervisor = employee?.role === 'pengawas'
+
+  const activateSchedule = async () => {
+    const result = await activateTodaySchedule()
+    showToast(result.message, result.success ? 'success' : 'error')
+    if (result.success) await loadJadwal()
+  }
 
   useEffect(() => {
     if (employee) {
@@ -186,6 +197,21 @@ export default function HomeScreen() {
         </div>
         <ChevronRight size={22} color={COLORS.inkSoft} />
       </button>
+
+      {isSupervisor && !jadwalLoading && !todayJadwal?.shift && (
+        <section className="mt-4 rounded-2xl border p-5" style={{ borderColor: COLORS.primary + '40', background: COLORS.primaryLight }}>
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white"><CalendarPlus size={21} color={COLORS.primary} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-bold" style={{ color: COLORS.ink }}>Belum ada jadwal hari ini</p>
+              <p className="mt-1 text-[12px] leading-relaxed" style={{ color: COLORS.inkSoft }}>Aktifkan jadwal shift pengawasan agar Anda dapat melakukan absensi hari ini.</p>
+              <button type="button" disabled={activatingSchedule} onClick={activateSchedule} className="mt-4 w-full rounded-xl py-3 text-[13px] font-bold text-white disabled:opacity-60" style={{ background: COLORS.primary }}>
+                {activatingSchedule ? 'Membuat jadwal...' : 'Saya Akan Mengawas Hari Ini'}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="mt-4 rounded-2xl border bg-white px-5 py-2" style={{ borderColor: COLORS.border }}>
         <div className="flex items-center justify-between pt-3 pb-1">
