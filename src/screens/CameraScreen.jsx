@@ -31,10 +31,12 @@ export default function CameraScreen() {
   const [photoFile, setPhotoFile] = useState(null)
   const [error, setError] = useState('')
   const [cameraReady, setCameraReady] = useState(false)
+  const [locating, setLocating] = useState(false)
 
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
   const streamRef = useRef(null)
+  const sendingRef = useRef(false)
 
   const isOut = mode === 'out'
   const title = isOut ? 'Absen Pulang' : 'Absen Masuk'
@@ -116,10 +118,17 @@ export default function CameraScreen() {
     setError('')
   }
 
+  const busy = locating || submitting
+
   const submit = async () => {
+    // Ref terkunci seketika, sebelum tombol sempat dirender ulang.
+    if (sendingRef.current) return
+    sendingRef.current = true
+    setLocating(true)
     setError('')
     try {
       const position = await getCurrentPosition()
+      setLocating(false)
       const result = await capture(mode, {
         file: photoFile,
         latitude: position.coords.latitude,
@@ -132,6 +141,9 @@ export default function CameraScreen() {
       }
     } catch (err) {
       setError(err.message || 'Gagal mengambil lokasi. Izinkan akses lokasi lalu coba lagi.')
+    } finally {
+      sendingRef.current = false
+      setLocating(false)
     }
   }
 
@@ -235,7 +247,7 @@ export default function CameraScreen() {
         <div className="grid grid-cols-2 gap-3 pb-2">
           <button
             onClick={retakePhoto}
-            disabled={submitting}
+            disabled={busy}
             className="flex h-14 items-center justify-center gap-2 rounded-xl text-[15px] font-bold text-white disabled:opacity-50"
             style={{ background: 'rgba(255,255,255,0.12)' }}
           >
@@ -243,11 +255,11 @@ export default function CameraScreen() {
           </button>
           <button
             onClick={submit}
-            disabled={submitting}
+            disabled={busy}
             className="flex h-14 items-center justify-center rounded-xl text-[15px] font-bold text-white disabled:opacity-50"
             style={{ background: COLORS.terracotta, boxShadow: '0 4px 14px rgba(59,62,148,0.4)' }}
           >
-            {submitting ? 'Mengirim...' : 'Kirim Absen'}
+            {locating ? 'Mengambil lokasi...' : submitting ? 'Mengirim...' : 'Kirim Absen'}
           </button>
         </div>
       )}
